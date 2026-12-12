@@ -1784,3 +1784,13 @@ Observed result:
 This validates the advertised next-boundary circuit breaker and disproves a
 stronger same-turn or zero-overshoot guarantee. The README reflects that
 observed limitation.
+
+### 2026-12-12 — Automatic report index recovery
+
+Installed the local marketplace package with the Codex CLI in a fresh isolated
+Codex home. Invoked the installed signed UserPromptSubmit and Stop definitions
+with synthetic events and a 10,000-row timing database. Observed 1,000 archived
+rows, 9,001 active rows, a reported turn and JSON, HTML and Markdown receipts.
+This exercise checks the installed hook commands independently of desktop hook
+trust. Regression tests also cover rollback on a pending-file conflict, archived
+replay, preservation of active and running rows, and cross-archive quota lookup.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.2 — 2026-12-12
+
+- Resume automatic reports at the 10,000-turn limit by archiving up to 1,000 completed reports in the same private timing database. Keep active turns, pending reconciliations and report files in place.
+- Preserve archived turn deduplication and previous-turn quota lookup. Existing signed Task pins remain unchanged.
+
 ## 0.20.1 - 2026-10-31
 
 - Ship the Codex sensing, accounting diagnostics and cross-Task workflow observation features from the 0.20.0 candidate.

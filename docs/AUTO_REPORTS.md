@@ -444,12 +444,48 @@ budget ledger or policy decisions.
   at most 512 agent entries and 50,000 request entries; capacity refuses new
   entries without deleting retained evidence. Limits/missing evidence remain
   partial or unknown. This extra bounded work has CPU/disk cost, not model cost.
-- The timing index accepts up to 10,000 turns. At capacity or on another error,
-  it emits an informational failure rather than changing budget enforcement or
-  requesting model retries. No automatic deletion is performed. Disabling
-  retains the index and generated files.
 - `model_requests_for_report: 0` means no extra model calls for generation, not
   zero CPU/disk cost, zero tokens for the preview call/reference, or free later analysis.
+
+### Automatic timing archive in 0.20.2
+
+At 10,000 active turns, the next new turn moves up to 1,000 oldest completed
+reports to `archived_turns` in the same private timing database. This happens
+in the start transaction. Report files stay in place. The recent list uses
+the active index, while duplicate detection and previous-turn quota lookup
+include the archive. Active turns and pending reconciliations are skipped.
+If none qualify, reporting can still fail. The archive grows on disk.
+The separate quota snapshot limit is unchanged.
+
+### Optional recovery for pinned 0.20.1 Tasks
+
+The signed runtime checks the number of rows in `auto-reports/timing.sqlite3`
+before it records a start. If `SELECT count(*) FROM turns` returns 10,000,
+even a new Task can show the generic report failure. Enabling reports again
+does not free a slot.
+
+An optional local migration in `scripts/migrations/timing_index_rotation.sql`
+works with the existing signed hooks. It applies to **the timing database only**.
+First create a private SQLite backup, check its integrity, and verify that the
+`turns` schema matches the nine columns in the migration. Run the SQL once
+inside `BEGIN IMMEDIATE` with a bounded busy timeout. Before committing, check
+that the union of `turns` and `archived_turns` matches the original rows, that
+`PRAGMA quick_check` returns `ok`, and that the active count is below 10,000.
+Roll back on any failure.
+
+At capacity, the migration moves up to 1,000 oldest reported turns into
+`archived_turns`. A trigger repeats this in the transaction that inserts the
+10,000th row. Queued and running reconciliations stay active. A second trigger
+rejects replay of archived keys. Report files and reconciliation claims stay
+in place. The archive grows on disk. In 0.20.1 the recent list and previous-turn quota
+lookup only see the active index, so older comparisons may be unavailable.
+If no completed reports qualify, the capacity error can still occur.
+
+To undo, back up the current database and run
+`scripts/migrations/timing_index_rotation_down.sql` in a transaction. This merges
+archived rows with newer turns and removes the triggers and view. Verify the
+merged count and integrity before committing. Restoring all rows can bring
+back the capacity error.
 
 ### Account quota beside token usage
 
