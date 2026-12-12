@@ -49,6 +49,6 @@ class FullIndexTest(unittest.TestCase):
                     "SELECT report FROM archived_turns WHERE key=?", (key,)
                 ).fetchone()[0], key + ".md")
                 self.assertIsNone(handle(payload, root, home=root))
-                self.assertIn("systemMessage", handle(dict(new, hook_event_name="Stop"),
+                self.assertIn("report", handle(dict(new, hook_event_name="Stop"),
                                                        root, home=root))
                 self.assertTrue(target.with_suffix(".json").is_file())

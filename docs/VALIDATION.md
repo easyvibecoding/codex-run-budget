@@ -1805,3 +1805,12 @@ A third Stop stayed silent. The signed CLI rejected a different owner, let
 the original owner defer, and let a later Stop reserve the same head.
 These checks exercise the hook command and CLI. They do not simulate whether
 an agent will recognize a related planning-only Task in the desktop app.
+
+### 2026-12-12 — Quiet hook output (0.20.4)
+
+Installed the marketplace plugin with the Codex CLI in an isolated home.
+Compared the hook definitions with package 0.20.1. Only SessionStart and the
+first UserPromptSubmit command changed. Invoking the installed prompt command
+with a synthetic event retained card context. Stop returned an empty object
+and published Markdown, HTML and JSON even with 10,000 prior timing rows.
+These checks verify hook output independently of desktop rendering.

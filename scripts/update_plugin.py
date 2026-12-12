@@ -384,6 +384,11 @@ def prewarm_runtime(plugin: Path, data_root: Path) -> bool:
                 or signed_entry and parsed == ["python3", "-I", "-c", signed_entry, event]):
             main_commands += 1
             continue
+        if signed_entry and event in {"SessionStart", "UserPromptSubmit"}:
+            from build_hook_runtime import quiet_start_entry
+            if parsed == ["python3", "-I", "-c", quiet_start_entry(signed_entry), event]:
+                main_commands += 1
+                continue
         # The independently trusted reminder embeds its source, not the zipapp.
         # Verify its exact identity too; never execute it or alter native trust.
         if event == "UserPromptSubmit" and not reminder_seen:

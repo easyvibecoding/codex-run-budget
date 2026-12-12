@@ -1410,10 +1410,8 @@ def handle(
             connection.execute(
                 "UPDATE turns SET state='reported',report=? WHERE key=?", (key + ".md", key)
             )
-            return {
-                "systemMessage": text.duration(elapsed) + " · "
-                + f"[{text('report_link')}](<{report}>) ({text('stop_note')})"
-            }
+            # Internal receipt only. Codex renders systemMessage as a warning.
+            return {"report": report}
         finally:
             if connection is not None:
                 connection.close()

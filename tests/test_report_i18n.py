@@ -222,7 +222,7 @@ class ReportI18nTest(unittest.TestCase):
                 result = handle({**payload, "hook_event_name": "Stop"}, data,
                                 wall=101, monotonic=101)
             self.assertEqual(recent(data)[0]["state"], "reported")
-            self.assertIn(ReportText("de")("report_link"), result["systemMessage"])
+            self.assertEqual(Path(result["report"]), pending.absolute())
             self.assertIn(ReportText("de")("title"), pending.read_text())
             receipt = json.loads(next((data / "auto-reports").glob("*.json")).read_text())
             self.assertEqual(receipt["locale"], "de")

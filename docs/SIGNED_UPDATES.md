@@ -14,15 +14,26 @@ this code and no model request or scheduled Task is created.
 Changing a hook's native timeout also changes its trust hash even when the
 launcher command stays identical; review that updated hook in `/hooks`.
 
+## Quiet startup in package 0.20.4
+
+The SessionStart and UserPromptSubmit launchers omit the routine signed-version
+confirmation. The verifier, signing key, existing pins and standalone trust
+reminder remain unchanged. A warning requiring a plugin update or hook review
+still appears. Read the active version with `publisher_updates.py status`.
+
+Updating only the signed runtime silences successful Stop reports for new Tasks.
+To silence the startup confirmation too, install package 0.20.4 and review
+the two changed commands in `codex` → `/hooks` before relying on them. The
+UserPromptSubmit trust reminder is a separate, unchanged command.
+
 ## Update lifecycle and controls
 
 At an eligible `UserPromptSubmit`, a detached local Python worker checks at most
 once every six hours (ten minutes after failure). A lease avoids duplicate
 workers. The worker has a 20-second wall deadline and bounded HTTPS reads.
 The foreground hook uses a previously verified runtime immediately; updates
-become active for new Tasks. Existing Tasks keep their signed digest. The first
-eligible hook in a new Task displays the verified runtime version; it can still
-be the old version when a background download is in progress. New Tasks after
+become active for new Tasks. Existing Tasks keep their signed digest. A Task started
+during a background download can still pin the old version. New Tasks after
 completion use the update. The latest 10,000 Task pins are retained; an evicted
 old Task is selected as a new Task when revisited.
 

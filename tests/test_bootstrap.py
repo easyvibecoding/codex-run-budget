@@ -128,7 +128,7 @@ class BootstrapTest(unittest.TestCase):
         self.invoke("UserPromptSubmit", prompt="Report test")
         self.evict_cache()
         result = self.invoke("Stop")
-        self.assertEqual(set(result), {"systemMessage"})
+        self.assertEqual(result, {})
         self.assertEqual(len(list((self.data / "auto-reports").glob("*.md"))), 1)
         self.assertFalse((self.data / "auto-report.json").exists())
         self.assertEqual(self.invoke("Stop"), {})

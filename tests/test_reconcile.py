@@ -82,7 +82,7 @@ class ReconcileTest(unittest.TestCase):
         self.append(fixtures.counter(1200))
         result = handle(self.stop, self.data, home=self.home,
                         wall=self.now + 1, monotonic=5001)
-        self.assertIn("systemMessage", result)
+        self.assertIn("report", result)
         self.original = {extension: self.artifact(extension).read_bytes()
                          for extension in ("json", "html", "md")}
         self.assertEqual(json.loads(self.original["json"])["usage"]["total"], 200)
@@ -444,7 +444,7 @@ class ReconcileTest(unittest.TestCase):
             code = hook_main()
         self.assertEqual(code, 0)
         response = json.loads(out.getvalue())
-        self.assertIn("systemMessage", response)
+        self.assertEqual(response, {})
         self.assertNotIn("decision", response)
         self.assertNotIn("continue", response)
         self.assertEqual(recent(self.data)[0]["state"], "reported")
@@ -472,7 +472,7 @@ class ReconcileTest(unittest.TestCase):
         stopped = invoke("Stop")
         elapsed = time.monotonic() - began
         self.assertEqual((stopped.returncode, stopped.stderr), (0, ""))
-        self.assertIn("systemMessage", json.loads(stopped.stdout))
+        self.assertEqual(json.loads(stopped.stdout), {})
         self.assertLess(elapsed, 2, "Stop waited for the background reconciliation window")
         self.assertNoRevision()
         self.original = {extension: self.artifact(extension).read_bytes()
@@ -523,7 +523,7 @@ class ReconcileTest(unittest.TestCase):
             output.write(json.dumps(fixtures.counter(300)) + "\n")
         stop = {**event, "hook_event_name": "SubagentStop", "transcript_path": str(self.path),
                 "agent_transcript_path": str(child_path)}
-        self.assertIn("systemMessage", handle(stop, self.data, home=self.home,
+        self.assertIn("report", handle(stop, self.data, home=self.home,
                                               wall=self.now + 1, monotonic=5001))
         child_key = stable_hash([child, child_turn])
         original = (self.directory / (child_key + ".json")).read_bytes()

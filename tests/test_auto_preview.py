@@ -781,7 +781,7 @@ class AutoPreviewTest(unittest.TestCase):
         stop = handle({**child_payload, "hook_event_name": "SubagentStop",
                        "transcript_path": str(self.transcript),
                        "agent_transcript_path": str(child_page)}, self.data, home=self.root)
-        self.assertEqual(set(stop), {"systemMessage"})
+        self.assertEqual(set(stop), {"report"})
         handle({**self.payload, "hook_event_name": "Stop"}, self.data, home=self.root)
         receipts = [json.loads(path.read_text())
                     for path in (self.data / "auto-reports").glob("*.json")]

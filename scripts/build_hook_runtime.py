@@ -37,6 +37,38 @@ MODULES = (
 )
 
 
+# Keep the original signed contract and Task pins. Only the two startup
+# commands need a presentation change. Preserve all other messages verbatim.
+QUIET_START = r"""
+import contextlib,io,re
+ns={'__name__':'publisher_entry'}
+exec(compile(s,'<publisher-bootstrap>','exec'),ns)
+out=io.StringIO()
+with contextlib.redirect_stdout(out):
+    status=ns['main'](s,p)
+result=json.loads(out.getvalue())
+message=result.get('systemMessage')
+if isinstance(message,str):
+    rest,_,last=message.rpartition('\n')
+    notice=(r'codex-run-budget: verified signed runtime [0-9]+[.][0-9]+[.][0-9]+[.] '
+            r'此任務固定使用這一版 / version pinned for this Task[.]')
+    if re.fullmatch(notice,last):
+        if rest:
+            result['systemMessage']=rest
+        else:
+            result.pop('systemMessage')
+print(json.dumps(result,ensure_ascii=False))
+raise SystemExit(status)
+"""
+
+
+def quiet_start_entry(entry: str) -> str:
+    prefix, separator, _ = entry.partition("exec(compile(")
+    if not separator:
+        raise ValueError("unexpected publisher entry")
+    return prefix + QUIET_START
+
+
 def artifacts(plugin: Path = PLUGIN) -> dict[Path, bytes]:
     content = {
         "__main__.py": b"from codex_run_budget.hook_adapter import main\nraise SystemExit(main())\n"
@@ -63,13 +95,15 @@ def artifacts(plugin: Path = PLUGIN) -> dict[Path, bytes]:
     source = (plugin / "scripts/publisher_bootstrap.py").read_bytes()
     policy = json.loads((plugin / "runtime/publisher.json").read_text())
     canonical_policy = json.dumps(policy, sort_keys=True, separators=(",", ":"))
-    entry = ("import base64,json\ns=base64.b64decode(" + repr(base64.b64encode(source).decode())
-             + ")\np=json.loads(" + repr(canonical_policy) + ")\n"
-             "exec(compile(s,'<publisher-bootstrap>','exec'),"
+    prefix = ("import base64,json\ns=base64.b64decode(" + repr(base64.b64encode(source).decode())
+             + ")\np=json.loads(" + repr(canonical_policy) + ")\n")
+    entry = (prefix + "exec(compile(s,'<publisher-bootstrap>','exec'),"
              "{'__name__':'__main__','SOURCE':s,'POLICY':p})\n")
     hooks = {}
     for event in EVENTS:
-        command = "python3 -I -c " + shlex.quote(entry) + " " + event
+        launcher = (quiet_start_entry(entry)
+                    if event in {"SessionStart", "UserPromptSubmit"} else entry)
+        command = "python3 -I -c " + shlex.quote(launcher) + " " + event
         group = {
             "hooks": [
                 {

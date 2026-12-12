@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.4 — 2026-12-12
+
+- Keep successful Stop and SubagentStop reports quiet while retaining the inline card, private files, failure warnings and budget decisions.
+- Suppress routine pin confirmations in the two startup commands. Install the package and review SessionStart and UserPromptSubmit in /hooks. The signed runtime contract and existing pins are unchanged.
+
 ## 0.20.3 — 2026-12-12
 
 - Give each paired review one owner and defer overlapping fixes or reverse reviews. Keep deferred ranges queued without advancing the cursor.

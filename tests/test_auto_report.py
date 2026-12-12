@@ -129,7 +129,7 @@ class AutoReportTest(unittest.TestCase):
         self.assertFalse(self.data.exists())
         self.assertIsNotNone(self.event("UserPromptSubmit"))
         self.append(counter(1200))
-        self.assertEqual(set(self.event("Stop", 1)), {"systemMessage"})
+        self.assertEqual(set(self.event("Stop", 1)), {"report"})
         self.assertEqual(self.report()["usage"]["total"], 200)
         self.assertFalse((self.data / "auto-report.json").exists())
 
@@ -231,8 +231,8 @@ class AutoReportTest(unittest.TestCase):
         self.start()
         self.append(counter(1200))
         message = self.event("Stop", 0)
-        self.assertEqual(set(message), {"systemMessage"})
-        self.assertLess(len(message["systemMessage"]), 600)
+        self.assertEqual(set(message), {"report"})
+        self.assertTrue(Path(message["report"]).is_file())
         receipt = self.report()
         self.assertEqual(receipt["elapsed_seconds"], 0)
         self.assertEqual(receipt["usage"]["total"], 200)
@@ -590,8 +590,8 @@ class AutoReportTest(unittest.TestCase):
             with self.subTest(mode=mode):
                 self.payload["turn_id"] = mode
                 self.start()
-                row = recent(self.data)[0]
-                target = self.data / "auto-reports" / (row["key"] + ".md")
+                key = stable_hash([self.payload["session_id"], mode])
+                target = self.data / "auto-reports" / (key + ".md")
                 foreign = self.root / "foreign"
                 foreign.write_text("retain")
                 if mode == "symlink":
@@ -602,7 +602,8 @@ class AutoReportTest(unittest.TestCase):
                 self.assertEqual(set(self.event("Stop", 1)), {"systemMessage"})
                 self.assertEqual(target.read_text(), "retain")
                 self.assertEqual(foreign.read_text(), "retain")
-                self.assertEqual(recent(self.data)[0]["state"], "failed")
+                row = next(item for item in recent(self.data) if item["key"] == key)
+                self.assertEqual(row["state"], "failed")
 
     def test_governor_preserves_budget_context_with_footer(self):
         governor = Governor(self.data)
@@ -682,7 +683,7 @@ class AutoReportTest(unittest.TestCase):
                        "transcript_path": str(root_page),
                        "agent_transcript_path": str(child_page)},
                       self.data, wall=1000001, monotonic=5001, home=self.root)
-        self.assertEqual(set(stop), {"systemMessage"})
+        self.assertEqual(set(stop), {"report"})
         receipts = list((self.data / "auto-reports").glob("*.json"))
         self.assertEqual(len(receipts), 1)
         receipt = json.loads(receipts[0].read_text())
@@ -713,7 +714,7 @@ class AutoReportTest(unittest.TestCase):
                 root_id))
         with child_page.open("a") as output:
             output.write(json.dumps(counter(150)) + "\n")
-        self.assertIn("systemMessage", handle(
+        self.assertIn("report", handle(
             {**payload, "session_id": other_root, "hook_event_name": "SubagentStop",
              "agent_transcript_path": str(child_page)}, self.data,
             wall=1000001, monotonic=5001, home=self.root))
@@ -743,7 +744,7 @@ class AutoReportTest(unittest.TestCase):
             timing.execute("UPDATE turns SET baseline=?", (json.dumps(baseline),))
         with child_page.open("a") as output:
             output.write(json.dumps(counter(150)) + "\n")
-        self.assertIn("systemMessage", handle(
+        self.assertIn("report", handle(
             {**payload, "hook_event_name": "SubagentStop",
              "agent_transcript_path": str(child_page)}, self.data,
             wall=1000001, monotonic=5001, home=self.root))
@@ -769,7 +770,7 @@ class AutoReportTest(unittest.TestCase):
                         json.dumps(baseline_role_case(baseline, case)),))
                 with child_page.open("a") as output:
                     output.write(json.dumps(counter(150)) + "\n")
-                self.assertIn("systemMessage", handle(
+                self.assertIn("report", handle(
                     {**payload, "hook_event_name": "SubagentStop",
                      "agent_transcript_path": str(child_page)}, self.data,
                     wall=1000001, monotonic=5001, home=self.root))
@@ -799,7 +800,7 @@ class AutoReportTest(unittest.TestCase):
                     timing.execute("UPDATE turns SET baseline=?", (
                         json.dumps(baseline_role_case(baseline, case)),))
                 self.append(counter(1200))
-                self.assertIn("systemMessage", self.event("Stop", 1))
+                self.assertIn("report", self.event("Stop", 1))
                 receipt = self.report()
                 if case in ("legacy", "control"):
                     self.assertTrue(receipt["source_identity_verified"])
@@ -830,7 +831,7 @@ class AutoReportTest(unittest.TestCase):
                            return_value=synthetic_descendant_subtotal()) as collect, patch(
                     "codex_run_budget.auto_report.snapshot", wraps=snapshot
                 ) as read_source:
-                    self.assertIn("systemMessage", handle(
+                    self.assertIn("report", handle(
                         {**payload, "hook_event_name": "SubagentStop",
                          "agent_transcript_path": str(child_page)}, self.data,
                         wall=1000001, monotonic=5001, home=self.root))
@@ -864,7 +865,7 @@ class AutoReportTest(unittest.TestCase):
                    return_value=synthetic_descendant_subtotal()) as collect, patch(
             "codex_run_budget.auto_report.snapshot", wraps=snapshot
         ) as read_source:
-            self.assertIn("systemMessage", self.event("Stop", 1))
+            self.assertIn("report", self.event("Stop", 1))
         read_source.assert_called_once()
         collect.assert_called_once()
         receipt = self.report()
@@ -891,7 +892,7 @@ class AutoReportTest(unittest.TestCase):
                    return_value=synthetic_descendant_subtotal()) as collect, patch(
             "codex_run_budget.auto_report.snapshot", wraps=snapshot
         ) as read_source:
-            self.assertIn("systemMessage", handle(
+            self.assertIn("report", handle(
                 {"session_id": child_id, "turn_id": payload["turn_id"],
                  "hook_event_name": "Stop", "transcript_path": str(child_page)},
                 self.data, wall=1000001, monotonic=5001, home=self.root))

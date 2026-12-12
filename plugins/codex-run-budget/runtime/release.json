@@ -2,10 +2,10 @@
   "schema": 1,
   "plugin": "codex-run-budget",
   "channel": "stable",
-  "version": "0.20.3",
-  "sequence": 1797065261,
+  "version": "0.20.4",
+  "sequence": 1797066825,
   "bootstrap_sha256": "bf0b2367f10a08298fa4caa9c19ab64bd256d7e28a246b0ae703162fe57d84d7",
-  "runtime_sha256": "7b7bdefc86978205d0aa582815ef140ccb4f354f0f57f248d630b4c0272de647",
-  "runtime_size": 1089274,
-  "signature": "Oh+ad3D56Zqi80Z+k0NadPLvKi2n5Ebz85CNjqnCgpZ9HAZyD3YiTVLh9T4vUx8i4DzAY3YdR3fxaza/ned4/rxgJIrjskNBcUC0FcN+cCPlmnFY5o1s5DJ55jM60t0gQD4aJircLtLM4rV1Zk2Ze9bRkukfo+om2QIqw4da3HCBvQor+/2n85K/3Io4VHVBvhcFRaydqN5ELc2NM2+UVmQeaBlmFcjza3U8y2mJZko+TPt+2qUgYw+v7GTjxITzGNREnhVpkY0knm3URHLRtOiVgHSxC2BZU/1T/4v0UXZEVPUWOp9ZOLJzrY676AqDmoFZ4viI4U2zzB5VX5OF2D6hvZzmCLoCsAZWCK/nKu1/mXfKQ10GoyVE2DIkwruBQAAXrih0tkBnVxsQMwiTHGClqoWVUxF8C1UsTrPOJOTP4pwQxgaWq/feeYHDWlfbp1LZU+9TMksxt7LrHxFGV4PB/wGX+HIdi7mzDU80kWg85aM/JaQIg3+Jko+Unirn"
+  "runtime_sha256": "3ace28a57b01aeb1f9e2fe2334e593121d15d265cc2501f5bef44c22a08bd426",
+  "runtime_size": 1089212,
+  "signature": "Fgp2B3DH6B6riDepJa+MS2krV//b/qOUYBx16xoHsQYQdzFcM+gKdQ5IZzv1lsAr7Au3Iao/uwapuCZSouaXxr6Gvad+pTkNh92Irr+zwv5RKAhZ8V4wArtLccvk39NpQ7ws6xhdEbyMowE/4tdth5x5GlIEfzS79VjjKDV3cVgL4+IluymO6B4/eX2mpb3alXOgUs7uMnXuYYjBtCUkKIU5/NbMSlr6SCB5HkEraEA2cKnx8cCBFFayKmvpu8PqXK/35qX5Q1fxUDNg7SRU2x/BDwiZegjXTrDyO0ytOGI/s6Wlc+Rt8BSCmGCaR0mJwEBjTB3idDvlu20Tr8Izik9XaNdKnIPsh11WxalRoYLgYM+gmiOyg06hY0yoDnBU0qXn2lP2qksDtH0A62QQGdd59Q0/rFR/giJlzfBdnKtsjuGOKPYI2tXAXlNX99XKP5QMDLoW/t6j5XUTFhAxHBz7B045uULSb6zrGgkYvKcAoTzJRXUkB8wHyluenCtF"
 }

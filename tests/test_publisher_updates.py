@@ -220,6 +220,28 @@ class PublisherUpdatesTest(PublisherFixture):
         self.assertNotIn("shell", kwargs)
         self.assertTrue(kwargs["start_new_session"])
 
+    def test_shipped_start_and_stop_are_quiet_and_keep_card_and_receipt(self):
+        hooks = json.loads((PLUGIN / "hooks/hooks.json").read_text())["hooks"]
+        data = self.root / "quiet"
+        env = {**os.environ, "CODEX_PLUGIN_AUTO_UPDATE": "0", "PLUGIN_ROOT": str(PLUGIN),
+               "CODEX_RUN_BUDGET_HOME": str(data), "CODEX_HOME": str(self.root / "native")}
+
+        def invoke(event, task):
+            payload = {"session_id": task, "hook_event_name": event,
+                       "turn_id": "example-turn", "cwd": str(self.root)}
+            result = subprocess.run(shlex.split(hooks[event][0]["hooks"][0]["command"]),
+                                    input=json.dumps(payload), env=env, text=True, timeout=8,
+                                    check=True, capture_output=True)
+            return json.loads(result.stdout)
+
+        self.assertNotIn("systemMessage", invoke("SessionStart", "example-start"))
+        start = invoke("UserPromptSubmit", "example-prompt")
+        self.assertNotIn("systemMessage", start)
+        self.assertIn("usage-card", start["hookSpecificOutput"]["additionalContext"])
+        self.assertEqual(invoke("Stop", "example-prompt"), {})
+        for extension in ("json", "md", "html"):
+            self.assertTrue(list((data / "auto-reports").glob("*." + extension)))
+
     def test_packaged_signed_runtime_runs_actual_hook_and_cli(self):
         policy = json.loads((PLUGIN / "runtime/publisher.json").read_text())
         result = self.invoke("synthetic-packaged", plugin=PLUGIN, policy=policy)
@@ -261,6 +283,13 @@ class PublisherUpdatesTest(PublisherFixture):
         policy = json.loads((PLUGIN / "runtime/publisher.json").read_text())
         hooks = json.loads(before[PLUGIN / "hooks/hooks.json"])["hooks"]
         for event, groups in hooks.items():
+            if event in {"SessionStart", "UserPromptSubmit"}:
+                command = shlex.split(groups[0]["hooks"][0]["command"])
+                self.assertEqual(command[:3], ["python3", "-I", "-c"])
+                self.assertEqual(command[4:], [event])
+                self.assertEqual(command[3], BOOT.entry(SOURCE, policy).split(
+                    "exec(compile(", 1)[0] + builder.QUIET_START)
+                continue
             self.assertEqual(shlex.split(groups[0]["hooks"][0]["command"]),
                              ["python3", "-I", "-c", BOOT.entry(SOURCE, policy), event])
 

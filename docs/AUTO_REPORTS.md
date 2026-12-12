@@ -106,7 +106,9 @@ generating private Markdown, HTML and JSON files under the budget data
 directory's `auto-reports/`. Files are mode
 0600 and use opaque names; no prompt, transcript text or raw transcript path is
 persisted. A child's `Stop`, when delivered, can settle the same child key
-idempotently. The settling hook may return only an informational `systemMessage`.
+idempotently. From 0.20.4, successful publication stays silent. The inline card and
+all three private receipt files remain available. Use `auto-report list`
+to locate saved reports. Report failures can still emit a warning.
 Existing budget decisions, context and enforcement fields are preserved.
 HTML and JSON are written exclusively before atomically replacing only this
 turn's exact pending Markdown. Stop publication does not overwrite completed or
