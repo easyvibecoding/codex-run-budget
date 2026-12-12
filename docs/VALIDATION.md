@@ -1794,3 +1794,14 @@ rows, 9,001 active rows, a reported turn and JSON, HTML and Markdown receipts.
 This exercise checks the installed hook commands independently of desktop hook
 trust. Regression tests also cover rollback on a pending-file conflict, archived
 replay, preservation of active and running rows, and cross-archive quota lookup.
+
+### 2026-12-12 — Paired handoff ownership (0.20.3)
+
+Installed the package through the Codex CLI in an isolated Codex home with
+two synthetic Git remotes. Invoked its signed Stop definition with synthetic
+events. A modified destination file left the range pending. After cleanup,
+two concurrent processes from different Tasks produced exactly one handoff.
+A third Stop stayed silent. The signed CLI rejected a different owner, let
+the original owner defer, and let a later Stop reserve the same head.
+These checks exercise the hook command and CLI. They do not simulate whether
+an agent will recognize a related planning-only Task in the desktop app.

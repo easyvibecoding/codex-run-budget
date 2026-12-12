@@ -103,6 +103,33 @@ does not fan out into another new Task just because its project belongs to
 another edge. User-started work in that project can trigger its other pairs.
 No code is copied automatically and no budget policy crosses project roots.
 
+## Avoiding duplicate work
+
+Starting with 0.20.3, use `python3 plugins/codex-run-budget/scripts/run_budget.py paired-review`
+for the active signed coordinator. The standalone script runs the installed
+package version. Previously pinned Tasks retain their original hook behavior.
+
+Within a pair the first Stop to offer a range owns the handoff. Other Tasks
+cannot use the same offer to start a second review. A bound relay reserves
+its exact range under the same lock. An unrelated summary cannot mark a
+later range as delivered. An uncertain relay stays reserved until inspected.
+
+Before offering a review and again at creation reservation, the coordinator
+checks for overlapping paths in the configured destination checkout (staged,
+unstaged and non-ignored untracked files) and in a claimed reverse review.
+Matching uses relative paths, allowing the project directory and its underscore
+package spelling to differ. File names stay in memory. Unavailable Git evidence
+or a match leaves the range queued for a later source Stop. Separate pairs
+and unrelated paths can proceed. A shared file can defer unrelated work, and
+different files, other worktrees and planning-only work can escape this check.
+
+The handoff also asks the sending Task to check active destination work first.
+If the same fix is underway, the owner uses `defer <source> <head>` before
+reservation, or `relay-retry` for a known unsent relay. The cursor stays put.
+A previously offered handoff that was abandoned needs inspection before
+`retry`. Reviews remain read-only. The coordinator does not lock editors,
+cancel Tasks, or deduce intent from private prompt text.
+
 ## Remote-only changes and recovery
 
 A push unseen by either configured checkout needs a later Task Stop or an

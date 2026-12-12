@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.3 — 2026-12-12
+
+- Give each paired review one owner and defer overlapping fixes or reverse reviews. Keep deferred ranges queued without advancing the cursor.
+- Bind relay receipts to the offered range and route paired review commands through the signed runtime.
+
 ## 0.20.2 — 2026-12-12
 
 - Resume automatic reports at the 10,000-turn limit by archiving up to 1,000 completed reports in the same private timing database. Keep active turns, pending reconciliations and report files in place.

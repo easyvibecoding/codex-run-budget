@@ -255,6 +255,9 @@ def build_parser(
 
 def main(argv: list[str] | None = None) -> int:
     raw_argv = list(sys.argv[1:] if argv is None else argv)
+    if raw_argv[:1] == ["paired-review"]:
+        from .paired_review import main as paired_main
+        return paired_main(raw_argv[1:])
     parser_text = human_text("cli") if _help_requested(raw_argv) else None
     args = build_parser(parser_text, include_help=parser_text is not None).parse_args(raw_argv)
     if args.command == "optimizer":

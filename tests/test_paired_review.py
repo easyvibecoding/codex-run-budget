@@ -233,6 +233,87 @@ class PairedReviewTest(unittest.TestCase):
         self.assertIsNone(paired_review.stop_decision(
             self.data, {**payload, "cwd": str(self.root)}))
 
+    def test_busy_destination_keeps_range_until_clean(self):
+        head = self.advance()
+        payload = {"hook_event_name": "Stop", "cwd": str(self.projects[0]),
+                   "session_id": "synthetic-owner"}
+        target = self.projects[1] / "README.md"
+        target.write_text("in progress")
+        self.assertIsNone(paired_review.stop_decision(self.data, payload))
+        self.assertNotIn("source_task_hash", self.state()["pending"]["left"])
+        with self.assertRaises(ValueError):
+            paired_review.reserve_pending(self.data, "left", head)
+        target.write_text("baseline\n")
+        (self.projects[1] / "unrelated.txt").write_text("different work")
+        self.assertIn(head, paired_review.stop_decision(self.data, payload)["reason"])
+        self.assertIsNone(paired_review.stop_decision(self.data, payload))
+        self.assertIsNone(paired_review.stop_decision(
+            self.data, dict(payload, session_id="synthetic-other")))
+        with self.assertRaises(ValueError):
+            paired_review.reserve_pending(self.data, "left", head, caller="synthetic-other")
+        with self.assertRaises(ValueError):
+            paired_review.defer_pending(self.data, "left", head, "synthetic-other")
+        paired_review.defer_pending(self.data, "left", head, "synthetic-owner")
+        self.assertEqual(self.state()["pending"]["left"]["head"], head)
+        self.assertIn("defer left", paired_review.stop_decision(self.data, payload)["reason"])
+        target.write_text("started during handoff")
+        self.git("-C", str(self.projects[1]), "add", "README.md")
+        with self.assertRaises(ValueError):
+            paired_review.reserve_pending(self.data, "left", head, caller="synthetic-owner")
+        self.assertNotIn("source_task_hash", self.state()["pending"]["left"])
+        self.assertNotIn("README.md", json.dumps(self.state()))
+
+    def test_untracked_package_counterpart_defers_dispatch(self):
+        for project in self.projects:
+            target = project / "plugins" / project.name / "lib" / project.name / "shared.py"
+            target.parent.mkdir(parents=True)
+            target.write_text("example")
+        self.git("-C", str(self.projects[0]), "add", "plugins")
+        self.advance()
+        self.assertIsNone(paired_review.stop_decision(self.data, {
+            "hook_event_name": "Stop", "cwd": str(self.projects[0]), "session_id": "owner"}))
+        self.assertEqual(self.state()["pending"]["left"]["status"], "detected")
+
+    def test_opposite_ranges_wait_for_resolution(self):
+        left, right = self.advance(0), self.advance(1)
+        paired_review.scan(self.data)
+        paired_review.reserve_pending(self.data, "left", left)
+        with self.assertRaises(ValueError):
+            paired_review.reserve_pending(self.data, "right", right)
+        paired_review.mark_dispatched(self.data, "left", left, "example-receiver")
+        self.assertIsNone(paired_review.stop_decision(self.data, {
+            "hook_event_name": "Stop", "cwd": str(self.projects[1]), "session_id": "other"}))
+        paired_review.resolve_pending(self.data, "left", "no-alignment-needed")
+        paired_review.reserve_pending(self.data, "right", right)
+        self.assertEqual(self.state()["pending"]["right"]["status"], "dispatching")
+
+    def test_bound_relay_and_new_review_cannot_claim_same_range(self):
+        head = self.advance()
+        payload = {"hook_event_name": "Stop", "cwd": str(self.projects[0]),
+                   "session_id": "owner", "turn_id": "one"}
+        paired_review.stop_decision(self.data, payload)
+        paired_review.reserve_pending(self.data, "left", head, caller="owner")
+        paired_review.mark_dispatched(self.data, "left", head, "peer")
+        paired_review.resolve_pending(self.data, "left", "no-alignment-needed")
+        with patch.object(paired_review, "_native_task_for_hash", return_value="peer"):
+            self.assertIsNotNone(paired_review.stop_decision(self.data, payload))
+            second = self.advance()
+            paired_review.scan(self.data)
+            paired_review.mark_relay_sent(self.data, "left", "owner", "one")
+            self.assertEqual(self.state()["pending"]["left"]["status"], "detected")
+            new = dict(payload, turn_id="two")
+            self.assertIn(second, paired_review.stop_decision(self.data, new)["reason"])
+            self.assertIsNone(paired_review.stop_decision(
+                self.data, dict(new, session_id="other")))
+            with self.assertRaises(ValueError):
+                paired_review.reserve_pending(self.data, "left", second)
+            with self.assertRaises(ValueError):
+                paired_review.retry_pending(self.data, "left")
+            paired_review.retry_relay(self.data, "left", "owner", "two")
+            self.assertIn(second, paired_review.stop_decision(self.data, new)["reason"])
+            paired_review.mark_relay_sent(self.data, "left", "owner", "two")
+            self.assertIsNone(paired_review.stop_decision(self.data, dict(new, turn_id="three")))
+
     def test_stop_hook_does_not_repeat_after_reservation(self):
         head = self.advance()
         payload = {"hook_event_name": "Stop", "cwd": str(self.projects[0])}
@@ -373,6 +454,9 @@ class PairedReviewTest(unittest.TestCase):
             **source_stop, "stop_hook_active": True}))
         binding = self.state()["bindings"][0]
         self.assertFalse(binding["relay"]["left"]["suppress_next_stop"])
+        self.assertIsNone(paired_review.stop_decision(self.data, {
+            **source_stop, "turn_id": "pending-review-turn"}))
+        paired_review.resolve_pending(self.data, "left", "no-alignment-needed")
         with patch.object(paired_review, "_native_task_for_hash",
                           return_value=destination_id):
             decision = paired_review.stop_decision(self.data, {
